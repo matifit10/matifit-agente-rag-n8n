@@ -1,0 +1,185 @@
+{
+  "name": "MatiFit - Carga de conocimiento RAG",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "2571502b-3d9f-49f4-b1ca-ef53cdc0e47c",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const documentos = [\n  { id: 'faq-001', category: 'servicios', content: 'MatiFit ofrece servicios de entrenamiento y acompañamiento fitness.' },\n  { id: 'faq-002', category: 'reto', content: 'MatiFit cuenta con un Reto de 21 días.' },\n  { id: 'faq-003', category: 'planes', content: 'MatiFit ofrece planes de entrenamiento personalizados.' },\n  { id: 'faq-004', category: 'contacto', content: 'Los interesados pueden solicitar contacto con Mati para obtener más información.' },\n  { id: 'faq-005', category: 'comercial', content: 'Los precios, enlaces y condiciones comerciales no confirmados deben consultarse con Mati.' },\n  { id: 'faq-006', category: 'politicas', content: 'El agente no proporciona diagnósticos médicos ni tratamientos.' },\n  { id: 'faq-007', category: 'privacidad', content: 'El agente solamente registra datos de contacto con consentimiento explícito.' },\n];\nreturn documentos.map((d) => ({ json: d }));"
+      },
+      "id": "4b004940-92d6-4124-b969-4e0027f0ae64",
+      "name": "Documentos FAQ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "faq_aprobadas",
+          "cachedResultName": "faq_aprobadas"
+        },
+        "embeddingBatchSize": 1,
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "f8d3dd5e-3c83-4f8c-9a15-46cec2ee43c5",
+      "name": "Supabase Vector Store (Insert FAQ)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "dimensions": 1536
+        }
+      },
+      "id": "e9803b88-855c-4ef0-9d22-36232f76b82b",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        688,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.content }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "id",
+                "value": "={{ $json.id }}"
+              },
+              {
+                "name": "category",
+                "value": "={{ $json.category }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "bd7cea85-cbf2-48ac-8a35-3901f4e92c1f",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        816,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "e4432239-32d8-4b3b-b6a3-e6e0b2d2fc8b",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        112
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Documentos FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Documentos FAQ": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store (Insert FAQ)": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store (Insert FAQ)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store (Insert FAQ)",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Supabase Vector Store (Insert FAQ)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
